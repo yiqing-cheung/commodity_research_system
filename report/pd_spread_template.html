@@ -1,0 +1,221 @@
+<div id="pt-active-spread-root">
+  <h2>广期所钯月差</h2>
+  <p class="text-small">计息天数按近、远月第三个交易日的交收扣款日计算自然日之差。2026年6—8月：63天；8—10月：68天；10—12月：52天。尚未确认交收日的合约暂不显示年化。</p>
+  <div class="viz-controls">
+    <label class="form-label" for="pt-rate">资金利率（%，年化）
+      <input id="pt-rate" class="form-control" type="number" min="0" max="100" step="0.1" value="3.5">
+    </label>
+    <span id="pt-rate-value" class="tabular-nums" aria-live="polite">3.5%</span>
+    <label class="form-label" for="pt-margin">保证金率（%）
+      <input id="pt-margin" class="form-control" type="number" min="0" max="100" step="0.1" value="16">
+    </label>
+    <span id="pt-margin-value" class="tabular-nums" aria-live="polite">16%</span>
+  </div>
+  <div class="pt-legend text-small">
+    <span><i class="pt-swatch s1"></i>活跃合约月差（近月－次近月）</span>
+    <span><i class="pt-swatch s2"></i>月差＋持有成本</span>
+    <span>图内拖动平移 · 滚轮缩放横轴 · 双击复位</span>
+  </div>
+  <div class="pt-chart-grid">
+    <section class="pt-plot"><h3>活跃合约月差与月差＋持有成本</h3><svg id="pt-chart-spread" role="img" aria-label="活跃合约月差及月差加持有成本曲线，资金利率可调，单位元每克"></svg></section>
+    <section class="pt-plot"><h3>活跃合约月差 Borrow 年化收益</h3><svg id="pt-chart-borrow" role="img" aria-label="由月差扣除仓储费后推算的Borrow年化收益率曲线"></svg></section>
+  </div>
+  <div id="pt-fixed-sections"></div>
+  <section class="pt-pressure-section">
+    <div class="pt-history-head"><div><h2>各月差历史仓单压力测算</h2><p class="text-small pt-pressure-note">范围从近月出现持仓量开始，到近月持仓量归零；尚未归零的10–12月差更新至最新日期。</p></div><label>月差 <select id="pt-history-pair"><option value="6-8">6–8</option><option value="8-10">8–10</option><option value="10-12" selected>10–12</option></select></label></div>
+    <div class="pt-table-wrap pt-history-wrap"><table class="pt-pressure-table"><thead><tr><th>日期</th><th>仓单量</th><th>近月持仓量（手）</th><th>每手交割量</th><th>仓单折算（手）</th><th>累计已配对（手）</th><th>剩余未配对（手）</th><th>预计交割比例</th><th>预计空头交割（手）</th><th>多头接仓单比例</th><th>客户数</th><th>多头接货限额（手）</th><th>限仓容量（手）</th><th>预计剩余承接容量（手）</th><th>仓单压力倍数</th></tr></thead><tbody id="pt-history-body"></tbody></table></div>
+    <p class="text-small pt-pressure-note">固定参数：每手交割量1.13、预计交割比例50%、客户数150、多头接货限额30手、多头接仓单比例100%。</p>
+  </section>
+  <section class="pt-pressure-section">
+    <h2>仓单压力与多头承接容量测算</h2>
+    <p class="text-small pt-pressure-note">白色输入框为现有数据无法直接取得的参数；留空时依赖该参数的结果保持空白。仓单和近月持仓自动取对应阶段最后一个有效交易日。</p>
+    <div class="pt-table-wrap"><table class="pt-pressure-table"><thead><tr><th>月差</th><th>参考日期</th><th>仓单日期</th><th>仓单量</th><th>近月持仓量（手）</th><th>每手交割量</th><th>仓单折算（手）</th><th>本周期累计已配对（手）</th><th>剩余未配对仓单（手）</th><th>剩余仓单/当前持仓</th><th>预计交割比例</th><th>预计空头交割（手）</th><th>多头接仓单比例</th><th>客户数</th><th>多头接货限额（手）</th><th>限仓容量（手）</th><th>预计剩余承接容量（手）</th><th>仓单压力倍数</th></tr></thead><tbody id="pt-pressure-body"></tbody></table></div>
+    <p class="text-small pt-pressure-note">限仓容量＝客户数×多头接货限额；剩余未配对仓单＝仓单折算手数－本交割周期累计已配对量；预计空头交割＝min（剩余未配对仓单×预计交割比例，当前近月持仓量）；预计剩余承接容量＝min（当前近月持仓量×多头接仓单比例，限仓容量）；仓单压力倍数＝预计空头交割÷预计剩余承接容量。</p>
+  </section>
+  <div class="tooltip" role="tooltip"></div>
+</div>
+<style>
+  #pt-active-spread-root{width:100%;color:var(--foreground)}
+  #pt-active-spread-root h2{margin-bottom:8px}
+  #pt-active-spread-root h3{margin:22px 0 6px}
+  #pt-active-spread-root .viz-controls{justify-content:flex-start;margin-bottom:4px}
+  #pt-active-spread-root .form-label{min-width:min(360px,100%)}
+  #pt-active-spread-root .pt-legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted-foreground);margin:6px 0 2px}
+  #pt-active-spread-root .pt-legend span{display:inline-flex;align-items:center;gap:6px}
+  #pt-active-spread-root .pt-swatch{width:18px;height:3px;display:inline-block;background:var(--viz-series-1)}
+  #pt-active-spread-root .pt-swatch.s2{background:var(--viz-series-2)}
+  #pt-active-spread-root .pt-swatch.s3{background:var(--viz-series-3)}
+  #pt-active-spread-root .pt-plot{width:100%;position:relative}
+  #pt-active-spread-root .pt-pair-section{margin-top:30px;padding-top:10px;border-top:1px solid var(--border)}
+  #pt-active-spread-root .pt-pair-title{margin:0 0 4px}
+  #pt-active-spread-root .pt-pressure-section{margin-top:34px;padding-top:16px;border-top:1px solid var(--border)}
+  #pt-active-spread-root .pt-history-head{display:flex;justify-content:space-between;align-items:end;gap:18px}
+  #pt-active-spread-root .pt-history-head select{margin-left:6px;padding:6px 24px 6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:var(--foreground)}
+  #pt-active-spread-root .pt-history-wrap{max-height:430px}
+  #pt-active-spread-root .pt-pressure-note{color:var(--muted-foreground);margin:6px 0 12px}
+  #pt-active-spread-root .pt-table-wrap{overflow:auto;max-width:100%;border:1px solid var(--border);border-radius:8px}
+  #pt-active-spread-root .pt-pressure-table{width:max-content;min-width:100%;border-collapse:collapse;font-size:12px}
+  #pt-active-spread-root .pt-pressure-table th,#pt-active-spread-root .pt-pressure-table td{padding:8px 9px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);white-space:nowrap;text-align:right}
+  #pt-active-spread-root .pt-pressure-table th{position:sticky;top:0;background:var(--background);z-index:1;text-align:center}
+  #pt-active-spread-root .pt-pressure-table td:first-child{font-weight:650;text-align:center}
+  #pt-active-spread-root .pt-pressure-input{width:88px;padding:5px 6px;border:1px solid var(--border);border-radius:5px;background:var(--background);color:var(--foreground);text-align:right}
+  #pt-active-spread-root .pt-pressure-output{font-variant-numeric:tabular-nums}
+  #pt-active-spread-root .pt-chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+  #pt-active-spread-root .pt-chart-grid-three{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  #pt-active-spread-root svg{display:block;width:100%;height:auto;min-height:260px;overflow:visible}
+  #pt-active-spread-root .pt-frame{fill:none;stroke:var(--border);stroke-width:1}
+  #pt-active-spread-root .pt-grid line{stroke:var(--border);stroke-opacity:.55}
+  #pt-active-spread-root .pt-axis path,#pt-active-spread-root .pt-axis line{stroke:var(--border)}
+  #pt-active-spread-root .pt-axis text,#pt-active-spread-root .axis-title{fill:var(--foreground);font-size:12px}
+  #pt-active-spread-root .pt-zero{stroke:var(--muted-foreground);stroke-width:1;stroke-dasharray:4 4}
+  #pt-active-spread-root .pt-line-1{fill:none;stroke:var(--viz-series-1);stroke-width:2.2}
+  #pt-active-spread-root .pt-line-2{fill:none;stroke:var(--viz-series-2);stroke-width:2;stroke-dasharray:6 4}
+  #pt-active-spread-root .pt-line-3{fill:none;stroke:var(--viz-series-3);stroke-width:2}
+  #pt-active-spread-root .pt-oi-bar{fill:var(--muted-foreground);fill-opacity:.2}
+  #pt-active-spread-root .pt-axis-oi text{fill:var(--muted-foreground);font-size:11px}
+  #pt-active-spread-root .pt-axis-oi path,#pt-active-spread-root .pt-axis-oi line{stroke:var(--border)}
+  #pt-active-spread-root .pt-switch{stroke:var(--muted-foreground);stroke-width:1;stroke-dasharray:3 4}
+  #pt-active-spread-root .pt-switch-label{fill:var(--muted-foreground);font-size:11px}
+  #pt-active-spread-root .pt-limit{stroke:var(--viz-series-3);stroke-width:1.25;stroke-dasharray:5 4;stroke-opacity:.85}
+  #pt-active-spread-root [data-chart-hover-guide]{stroke:var(--foreground);stroke-width:1;pointer-events:none}
+  #pt-active-spread-root [data-chart-hover-marker]{fill:var(--background);stroke-width:2;pointer-events:none}
+  #pt-active-spread-root [data-chart-hit]{fill:transparent;pointer-events:all;cursor:grab;touch-action:none}
+  #pt-active-spread-root [data-chart-hit]:active{cursor:grabbing}
+  @media(max-width:1100px){#pt-active-spread-root .pt-chart-grid-three{grid-template-columns:1fr 1fr}}
+  @media(max-width:800px){#pt-active-spread-root .pt-chart-grid,#pt-active-spread-root .pt-chart-grid-three{grid-template-columns:1fr}}
+  @media(max-width:420px){#pt-active-spread-root svg{min-height:240px}#pt-active-spread-root .pt-switch-label{display:none}}
+</style>
+<script src="assets/vendor/d3-7.9.0.min.js"></script>
+<script>
+(() => {
+  const root = document.getElementById('pt-active-spread-root');
+  const payload = __DATA__;
+  const data = payload.active;
+  const fixedData = payload.fixed;
+  const pressureData = payload.pressure;
+  const historyPressure = payload.historyPressure;
+  const parse = d3.timeParse('%Y-%m-%d');
+  data.forEach(d => { d.x = parse(d.date); });
+  Object.values(fixedData).forEach(rows => rows.forEach(d => { d.x = parse(d.date); }));
+  historyPressure.forEach(d => { d.x = parse(d.date); });
+  const storageDaily = 0.0018;
+  const tooltip = root.querySelector('.tooltip');
+  const rateInput = root.querySelector('#pt-rate');
+  const rateValue = root.querySelector('#pt-rate-value');
+  const marginInput = root.querySelector('#pt-margin');
+  const marginValue = root.querySelector('#pt-margin-value');
+  const fmt2 = v => Number.isFinite(v) ? d3.format(',.2f')(v) : '—';
+  const fmtPct = v => Number.isFinite(v) ? d3.format('.2%')(v) : '—';
+  const formatDate = d3.timeFormat('%Y-%m-%d');
+  const viewState = {};
+  function monthlyTenth(rows){
+    const groups=d3.group(rows,d=>`${d.x.getFullYear()}-${d.x.getMonth()}`);
+    return Array.from(groups.values()).map(v=>v.slice().sort((a,b)=>a.x-b.x)[9]).filter(Boolean);
+  }
+
+  function values(rate, marginRate, source=data) {
+    return source.map(d => ({
+      ...d,
+      adjusted: d.days > 0 ? d.spread + d.nearPrice * rate * d.days / 365 + storageDaily * d.days : NaN,
+      borrow: d.days > 0 ? ((-d.spread / 1.13) - (storageDaily * d.days / 1.06)) /
+        (d.nearPrice + d.farPrice * marginRate * 0.2) * 365 / d.days : NaN
+    }));
+  }
+
+  function draw(svgId, series, yLabel, percent=false, showSwitches=false, source=data, showOi=false, pairLabel='') {
+    const svg = d3.select(root.querySelector(svgId));
+    const width = Math.max(320, svg.node().parentElement.getBoundingClientRect().width);
+    const height = width < 440 ? 260 : 300;
+    const margin = {top:18,right:showOi?64:20,bottom:48,left:72};
+    const iw = width-margin.left-margin.right, ih=height-margin.top-margin.bottom;
+    svg.attr('viewBox',`0 0 ${width} ${height}`);
+    svg.selectAll('*').remove();
+    const clipId=`pt-clip-${svgId.replace(/[^a-z0-9]/gi,'')}`;
+    const allY = series.flatMap(s => source.map((_,i)=>s.value(i)).filter(Number.isFinite));
+    let [lo,hi]=d3.extent(allY);
+    if(pairLabel){lo=percent ? -.10 : -10;hi=percent ? .10 : 10}else{const pad=Math.max((hi-lo)*.08,percent ? .005 : .2);lo-=pad;hi+=pad}
+    const dataExtent=d3.extent(source,d=>d.x);
+    const fullDomain=dataExtent;
+    if(!viewState[svgId]) viewState[svgId]=fullDomain.map(d=>new Date(d));
+    let current=viewState[svgId];
+    const fullStart=+fullDomain[0],fullEnd=+fullDomain[1],span=Math.min(current[1]-current[0],fullEnd-fullStart);
+    let start=Math.max(fullStart,Math.min(+current[0],fullEnd-span));
+    viewState[svgId]=current=[new Date(start),new Date(start+span)];
+    const x=d3.scaleTime().domain(current).range([margin.left,margin.left+iw]);
+    const y=d3.scaleLinear().domain([lo,hi]).nice().range([margin.top+ih,margin.top]);
+    const ticks=width<440?4:7;
+    svg.append('defs').append('clipPath').attr('id',clipId).append('rect').attr('x',margin.left).attr('y',margin.top).attr('width',iw).attr('height',ih);
+    svg.append('rect').attr('class','pt-frame').attr('data-chart-frame','').attr('x',margin.left).attr('y',margin.top).attr('width',iw).attr('height',ih);
+    svg.append('g').attr('class','pt-grid').attr('transform',`translate(${margin.left},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat('')).call(g=>g.select('.domain').remove());
+    svg.append('g').attr('class','pt-grid').attr('transform',`translate(0,${margin.top+ih})`).call(d3.axisBottom(x).ticks(ticks).tickSize(-ih).tickFormat('')).call(g=>g.select('.domain').remove());
+    if(lo<0&&hi>0)svg.append('line').attr('class','pt-zero').attr('x1',margin.left).attr('x2',margin.left+iw).attr('y1',y(0)).attr('y2',y(0));
+    svg.append('g').attr('class','pt-axis').attr('transform',`translate(0,${margin.top+ih})`).call(d3.axisBottom(x).ticks(ticks).tickFormat(d3.timeFormat('%y-%m')));
+    svg.append('g').attr('class','pt-axis').attr('transform',`translate(${margin.left},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(percent?d3.format('.0%'):d3.format(',.1f')));
+    svg.append('text').attr('class','axis-title').attr('data-axis','x').attr('x',margin.left+iw/2).attr('y',height-8).attr('text-anchor','middle').text('日期');
+    svg.append('text').attr('class','axis-title').attr('data-axis','y').attr('transform',`translate(17 ${margin.top+ih/2}) rotate(-90)`).attr('text-anchor','middle').text(yLabel);
+    if(showOi){const oiMax=d3.max(source,d=>d.openInterest)||1;const yo=d3.scaleLinear().domain([0,oiMax]).nice().range([margin.top+ih,margin.top]);const barWidth=Math.max(1,Math.min(8,iw/Math.max(source.length,1)*.75));svg.append('g').attr('clip-path',`url(#${clipId})`).selectAll('rect').data(source.filter(d=>Number.isFinite(d.openInterest))).join('rect').attr('class','pt-oi-bar').attr('x',d=>x(d.x)-barWidth/2).attr('y',d=>yo(d.openInterest)).attr('width',barWidth).attr('height',d=>margin.top+ih-yo(d.openInterest));svg.append('g').attr('class','pt-axis-oi').attr('transform',`translate(${margin.left+iw},0)`).call(d3.axisRight(yo).ticks(4).tickFormat(d3.format('~s')));svg.append('text').attr('class','axis-title').attr('x',margin.left+iw+42).attr('y',margin.top-6).attr('text-anchor','end').text('近月持仓量')}
+    const line=d3.line().defined(v=>Number.isFinite(v.y)).x(v=>x(v.x)).y(v=>y(v.y));
+    series.forEach((s,si)=>svg.append('path').datum(source.map((d,i)=>({x:d.x,y:s.value(i)}))).attr('class',`pt-line-${si+1}`).attr('clip-path',`url(#${clipId})`).attr('d',line));
+    if(showSwitches){const switches=data.filter((d,i)=>i&&d.near!==data[i-1].near);switches.forEach(d=>{svg.append('line').attr('class','pt-switch').attr('x1',x(d.x)).attr('x2',x(d.x)).attr('y1',margin.top).attr('y2',margin.top+ih);svg.append('text').attr('class','pt-switch-label').attr('x',x(d.x)+4).attr('y',margin.top+13).text(`切换至${d.near}`)})}
+    monthlyTenth(source).filter(d=>d.x>=x.domain()[0]&&d.x<=x.domain()[1]).forEach(d=>svg.append('line').attr('class','pt-limit').attr('x1',x(d.x)).attr('x2',x(d.x)).attr('y1',margin.top).attr('y2',margin.top+ih));
+    const guide=svg.append('line').attr('data-chart-hover-guide','').attr('y1',margin.top).attr('y2',margin.top+ih).style('display','none');
+    const markers=series.map((s,si)=>svg.append('circle').attr('data-chart-hover-marker','').attr('r',4).attr('stroke',`var(--viz-series-${si+1})`).style('display','none'));
+    const bisect=d3.bisector(d=>d.x).center;
+    let dragStart=null;
+    svg.append('rect').attr('data-chart-hit','').attr('data-chart-hover-overlay','cross-series').attr('x',margin.left).attr('y',margin.top).attr('width',iw).attr('height',ih)
+      .on('wheel',event=>{event.preventDefault();const [mx]=d3.pointer(event);const old=viewState[svgId],oldSpan=+old[1]-+old[0];const minSpan=3*864e5;const newSpan=Math.max(minSpan,Math.min(fullEnd-fullStart,oldSpan*Math.exp(event.deltaY*.0015)));const ratio=Math.max(0,Math.min(1,(mx-margin.left)/iw));let ns=+x.invert(mx)-newSpan*ratio;ns=Math.max(fullStart,Math.min(ns,fullEnd-newSpan));viewState[svgId]=[new Date(ns),new Date(ns+newSpan)];render()})
+      .on('dblclick',event=>{event.preventDefault();viewState[svgId]=fullDomain.map(d=>new Date(d));render()})
+      .on('pointerdown',event=>{dragStart={x:event.clientX,domain:viewState[svgId].map(d=>+d)};event.currentTarget.setPointerCapture(event.pointerId)})
+      .on('pointerup',event=>{if(!dragStart)return;const domainSpan=dragStart.domain[1]-dragStart.domain[0];let ns=dragStart.domain[0]-(event.clientX-dragStart.x)/iw*domainSpan;ns=Math.max(fullStart,Math.min(ns,fullEnd-domainSpan));viewState[svgId]=[new Date(ns),new Date(ns+domainSpan)];dragStart=null;render()})
+      .on('pointermove',event=>{if(dragStart)return;const [mx]=d3.pointer(event);const exact=x.invert(mx);const i=bisect(source,exact);guide.attr('x1',mx).attr('x2',mx).style('display',null);const rows=series.map((s,si)=>{const val=s.value(i);markers[si].attr('cx',x(source[i].x)).attr('cy',Number.isFinite(val)?y(val):null).style('display',Number.isFinite(val)?null:'none');return `${s.name}：${percent?fmtPct(val):fmt2(val)}`});const contract=pairLabel||`${source[i].near}－${source[i].far}`;const oi=showOi&&Number.isFinite(source[i].openInterest)?`<br>近月持仓量 ${d3.format(',')(source[i].openInterest)}手`:'';tooltip.innerHTML=`${formatDate(source[i].x)}　${contract}<br>${rows.join('<br>')}<br>近月 ${fmt2(source[i].nearPrice)}　远月 ${fmt2(source[i].farPrice)}${oi}<br>计息天数 ${source[i].days == null ? '待确认交收日' : source[i].days + '天'}`;tooltip.style.left=`${Math.min(event.clientX+12,window.innerWidth-230)}px`;tooltip.style.top=`${Math.max(4,event.clientY-30)}px`;tooltip.style.opacity=1}).on('pointerleave',()=>{guide.style('display','none');markers.forEach(m=>m.style('display','none'));tooltip.style.opacity=0});
+  }
+
+  function drawBorrowPressure(svgId, source, pairLabel) {
+    const svg=d3.select(root.querySelector(svgId)),width=Math.max(320,svg.node().parentElement.getBoundingClientRect().width),height=width<440?260:300;
+    const margin={top:18,right:68,bottom:48,left:64},iw=width-margin.left-margin.right,ih=height-margin.top-margin.bottom;
+    svg.attr('viewBox',`0 0 ${width} ${height}`).selectAll('*').remove();
+    if(!source.length)return;
+    const clipId=`pt-clip-${svgId.replace(/[^a-z0-9]/gi,'')}`,fullDomain=d3.extent(source,d=>d.x),fullStart=+fullDomain[0],fullEnd=+fullDomain[1];
+    if(!viewState[svgId])viewState[svgId]=fullDomain.map(d=>new Date(d));
+    let current=viewState[svgId],span=Math.min(+current[1]-+current[0],fullEnd-fullStart),start=Math.max(fullStart,Math.min(+current[0],fullEnd-span));
+    viewState[svgId]=current=[new Date(start),new Date(start+span)];
+    const x=d3.scaleTime().domain(current).range([margin.left,margin.left+iw]),y=d3.scaleLinear().domain([-.10,.10]).range([margin.top+ih,margin.top]);
+    const maxPressure=d3.max(source,d=>d.pressureMultiple)||1,y2=d3.scaleLinear().domain([0,Math.max(1,maxPressure*1.08)]).nice().range([margin.top+ih,margin.top]),ticks=width<440?4:6;
+    svg.append('defs').append('clipPath').attr('id',clipId).append('rect').attr('x',margin.left).attr('y',margin.top).attr('width',iw).attr('height',ih);
+    svg.append('rect').attr('class','pt-frame').attr('x',margin.left).attr('y',margin.top).attr('width',iw).attr('height',ih);
+    svg.append('g').attr('class','pt-grid').attr('transform',`translate(${margin.left},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-iw).tickFormat('')).call(g=>g.select('.domain').remove());
+    svg.append('g').attr('class','pt-grid').attr('transform',`translate(0,${margin.top+ih})`).call(d3.axisBottom(x).ticks(ticks).tickSize(-ih).tickFormat('')).call(g=>g.select('.domain').remove());
+    svg.append('line').attr('class','pt-zero').attr('x1',margin.left).attr('x2',margin.left+iw).attr('y1',y(0)).attr('y2',y(0));
+    svg.append('g').attr('class','pt-axis').attr('transform',`translate(0,${margin.top+ih})`).call(d3.axisBottom(x).ticks(ticks).tickFormat(d3.timeFormat('%y-%m')));
+    svg.append('g').attr('class','pt-axis').attr('transform',`translate(${margin.left},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+    svg.append('g').attr('class','pt-axis-oi').attr('transform',`translate(${margin.left+iw},0)`).call(d3.axisRight(y2).ticks(5).tickFormat(v=>`${v.toFixed(1)}×`));
+    svg.append('text').attr('class','axis-title').attr('x',margin.left+iw/2).attr('y',height-8).attr('text-anchor','middle').text('日期');
+    svg.append('text').attr('class','axis-title').attr('transform',`translate(15 ${margin.top+ih/2}) rotate(-90)`).attr('text-anchor','middle').text('Borrow年化');
+    svg.append('text').attr('class','axis-title').attr('transform',`translate(${width-8} ${margin.top+ih/2}) rotate(90)`).attr('text-anchor','middle').text('仓单压力倍数');
+    const borrowLine=d3.line().defined(d=>Number.isFinite(d.borrow)).x(d=>x(d.x)).y(d=>y(d.borrow)),pressureLine=d3.line().defined(d=>Number.isFinite(d.pressureMultiple)).x(d=>x(d.x)).y(d=>y2(d.pressureMultiple));
+    svg.append('path').datum(source).attr('class','pt-line-1').attr('clip-path',`url(#${clipId})`).attr('d',borrowLine);
+    svg.append('path').datum(source).attr('class','pt-line-3').attr('clip-path',`url(#${clipId})`).attr('d',pressureLine);
+    monthlyTenth(source).filter(d=>d.x>=x.domain()[0]&&d.x<=x.domain()[1]).forEach(d=>svg.append('line').attr('class','pt-limit').attr('x1',x(d.x)).attr('x2',x(d.x)).attr('y1',margin.top).attr('y2',margin.top+ih));
+    const guide=svg.append('line').attr('data-chart-hover-guide','').attr('y1',margin.top).attr('y2',margin.top+ih).style('display','none'),m1=svg.append('circle').attr('data-chart-hover-marker','').attr('r',4).attr('stroke','var(--viz-series-1)').style('display','none'),m2=svg.append('circle').attr('data-chart-hover-marker','').attr('r',4).attr('stroke','var(--viz-series-3)').style('display','none'),bisect=d3.bisector(d=>d.x).center;
+    let dragStart=null;
+    svg.append('rect').attr('data-chart-hit','').attr('x',margin.left).attr('y',margin.top).attr('width',iw).attr('height',ih).on('wheel',event=>{event.preventDefault();const [mx]=d3.pointer(event),old=viewState[svgId],oldSpan=+old[1]-+old[0],newSpan=Math.max(3*864e5,Math.min(fullEnd-fullStart,oldSpan*Math.exp(event.deltaY*.0015))),ratio=Math.max(0,Math.min(1,(mx-margin.left)/iw));let ns=+x.invert(mx)-newSpan*ratio;ns=Math.max(fullStart,Math.min(ns,fullEnd-newSpan));viewState[svgId]=[new Date(ns),new Date(ns+newSpan)];render()}).on('dblclick',event=>{event.preventDefault();viewState[svgId]=fullDomain.map(d=>new Date(d));render()}).on('pointerdown',event=>{dragStart={x:event.clientX,domain:viewState[svgId].map(d=>+d)};event.currentTarget.setPointerCapture(event.pointerId)}).on('pointerup',event=>{if(!dragStart)return;const ds=dragStart.domain[1]-dragStart.domain[0];let ns=dragStart.domain[0]-(event.clientX-dragStart.x)/iw*ds;ns=Math.max(fullStart,Math.min(ns,fullEnd-ds));viewState[svgId]=[new Date(ns),new Date(ns+ds)];dragStart=null;render()}).on('pointermove',event=>{if(dragStart)return;const [mx]=d3.pointer(event),i=bisect(source,x.invert(mx)),d=source[i];guide.attr('x1',mx).attr('x2',mx).style('display',null);m1.attr('cx',x(d.x)).attr('cy',y(d.borrow)).style('display',Number.isFinite(d.borrow)?null:'none');m2.attr('cx',x(d.x)).attr('cy',y2(d.pressureMultiple)).style('display',Number.isFinite(d.pressureMultiple)?null:'none');tooltip.innerHTML=`${formatDate(d.x)}　${pairLabel}<br>Borrow年化：${fmtPct(d.borrow)}<br>仓单压力倍数：${Number.isFinite(d.pressureMultiple)?fmt2(d.pressureMultiple)+'×':'—'}`;tooltip.style.left=`${Math.min(event.clientX+12,window.innerWidth-230)}px`;tooltip.style.top=`${Math.max(4,event.clientY-30)}px`;tooltip.style.opacity=1}).on('pointerleave',()=>{guide.style('display','none');m1.style('display','none');m2.style('display','none');tooltip.style.opacity=0});
+  }
+
+  const fixedHost=root.querySelector('#pt-fixed-sections');
+  Object.keys(fixedData).forEach(key=>{const safe=key.replace('-','');fixedHost.insertAdjacentHTML('beforeend',`<section class="pt-pair-section"><h2 class="pt-pair-title">${key}月差</h2><div class="pt-chart-grid pt-chart-grid-three"><section class="pt-plot"><h3>${key}月差与月差＋持有成本</h3><svg id="pt-fixed-spread-${safe}"></svg></section><section class="pt-plot"><h3>${key}月差 Borrow 年化收益</h3><svg id="pt-fixed-borrow-${safe}"></svg></section><section class="pt-plot"><h3>Borrow年化收益与仓单压力倍数</h3><div class="pt-legend text-small"><span><i class="pt-swatch s3"></i>仓单压力倍数（右轴）</span></div><svg id="pt-fixed-pressure-${safe}"></svg></section></div></section>`)});
+  const historyBody=root.querySelector('#pt-history-body'),historyPair=root.querySelector('#pt-history-pair');
+  function renderHistory(){const rows=historyPressure.filter(d=>d.pair===historyPair.value);historyBody.innerHTML=rows.map(d=>`<tr><td>${d.date}</td><td>${out(d.warehouseReceipt,0)}</td><td>${out(d.nearOpenInterest,0)}</td><td>${out(d.deliveryUnit,2)}</td><td>${out(d.warrantLots,1)}</td><td>${out(d.paired,0)}</td><td>${out(d.unpaired,1)}</td><td>${out(d.expectedDeliveryRatio*100,0,'%')}</td><td>${out(d.expectedDelivery,1)}</td><td>${out(d.longTakeRatio*100,1,'%')}</td><td>${out(d.clients,0)}</td><td>${out(d.perClientLimit,0)}</td><td>${out(d.limitCapacity,0)}</td><td>${out(d.remainingCapacity,1)}</td><td>${d.pressureMultiple===null?(d.expectedDelivery>0?'∞':'—'):out(d.pressureMultiple,2,'×')}</td></tr>`).join('')}
+  historyPair.addEventListener('change',renderHistory);
+  const pressureBody=root.querySelector('#pt-pressure-body');
+  const out=(v,digits=1,suffix='')=>Number.isFinite(v)?`${d3.format(`,.${digits}f`)(v)}${suffix}`:'—';
+  pressureBody.innerHTML=pressureData.map(d=>`<tr data-pair="${d.pair}" data-warrant="${d.warehouseReceipt??''}" data-oi="${d.nearOpenInterest??''}" data-paired="${d.paired??0}"><td>${d.pair}</td><td>${d.referenceDate}</td><td>${d.receiptDate||'—'}</td><td>${out(d.warehouseReceipt,0)}</td><td>${out(d.nearOpenInterest,0)}</td><td><input class="pt-pressure-input" data-input="unit" type="number" min="0" step="0.01" placeholder="填写"></td><td data-out="warrantLots">—</td><td>${out(d.paired,0)}</td><td data-out="unpairedLots">—</td><td data-out="currentRatio">—</td><td><input class="pt-pressure-input" data-input="tender" type="number" min="0" max="100" step="1" placeholder="填写 %"></td><td data-out="tenderLots">—</td><td><input class="pt-pressure-input" data-input="retention" type="number" min="0" max="100" step="1" placeholder="填写 %"></td><td><input class="pt-pressure-input" data-input="clients" type="number" min="0" step="1" value="150"></td><td><input class="pt-pressure-input" data-input="perClientLimit" type="number" min="0" step="1" value="30"></td><td data-out="limitCapacity">—</td><td data-out="remainingCapacity">—</td><td data-out="pressure">—</td></tr>`).join('');
+  pressureBody.querySelector('[data-input="retention"]').value=(pressureData[0].longTakeRatio*100).toFixed(0);
+  function updatePressure(){pressureBody.querySelectorAll('tr').forEach(tr=>{const num=name=>{const el=tr.querySelector(`[data-input="${name}"]`),v=Number(el.value);return el.value.trim()===''?null:v},set=(name,value,digits=1,suffix='')=>tr.querySelector(`[data-out="${name}"]`).textContent=out(value,digits,suffix);const warrant=Number(tr.dataset.warrant),oi=Number(tr.dataset.oi),paired=Number(tr.dataset.paired),unit=num('unit'),tender=num('tender'),retention=num('retention'),clients=num('clients'),perClientLimit=num('perClientLimit');const warrantLots=unit>0?warrant/unit:null,unpaired=Number.isFinite(warrantLots)?Math.max(0,warrantLots-paired):null,currentRatio=Number.isFinite(unpaired)&&oi>0?unpaired/oi:null,tenderLots=Number.isFinite(unpaired)&&tender!==null?Math.min(unpaired*tender/100,oi):null,limitCapacity=clients!==null&&perClientLimit!==null?clients*perClientLimit:null,remaining=retention!==null&&limitCapacity!==null?Math.min(oi*retention/100,limitCapacity):null,pressure=Number.isFinite(tenderLots)&&remaining>0?tenderLots/remaining:null;set('warrantLots',warrantLots);set('unpairedLots',unpaired);set('currentRatio',currentRatio===null?null:currentRatio*100,1,'%');set('tenderLots',tenderLots);set('limitCapacity',limitCapacity);set('remainingCapacity',remaining);set('pressure',pressure,2,'×')})}
+  pressureBody.addEventListener('input',updatePressure);updatePressure();renderHistory();
+  function render(){const rate=Number(rateInput.value)/100,marginRate=Number(marginInput.value)/100;rateValue.textContent=`${rateInput.value}%`;marginValue.textContent=`${marginInput.value}%`;const v=values(rate,marginRate);draw('#pt-chart-spread',[{name:'收盘月差',value:i=>v[i].spread},{name:'月差＋持有成本',value:i=>v[i].adjusted}],'价格（元/克）',false,true);draw('#pt-chart-borrow',[{name:'Borrow年化',value:i=>v[i].borrow}],'年化收益率',true,true);Object.entries(fixedData).forEach(([key,rows])=>{const safe=key.replace('-',''),fv=values(rate,marginRate,rows);draw(`#pt-fixed-spread-${safe}`,[{name:`${key}月差`,value:i=>fv[i].spread},{name:'月差＋持有成本',value:i=>fv[i].adjusted}],'价格（元/克）',false,false,rows,true,`${key}月差`);draw(`#pt-fixed-borrow-${safe}`,[{name:'Borrow年化',value:i=>fv[i].borrow}],'年化收益率',true,false,rows,true,`${key}月差`);const byDate=new Map(rows.map(r=>[r.date,r])),hp=historyPressure.filter(h=>h.pair===key).map(h=>({...byDate.get(h.date),...h})),hv=values(rate,marginRate,hp);hp.forEach((d,i)=>d.borrow=hv[i].borrow);drawBorrowPressure(`#pt-fixed-pressure-${safe}`,hp,`${key}月差`)})}
+  rateInput.addEventListener('input',render);
+  marginInput.addEventListener('input',render);
+  new ResizeObserver(render).observe(root);
+  render();
+})();
+</script>

@@ -175,7 +175,7 @@ _HTML_TEMPLATE = r"""<!doctype html>
         <h1>广期所铂/钯库存</h1>
         <p class="subtitle">国内铂族金属仓单结构与日度变化</p>
       </div>
-        <div class="header-actions">
+      <div class="header-actions">
         <nav class="switch" aria-label="切换品种">
           <button type="button" data-metal="PT" class="active">PT 铂</button>
           <button type="button" data-metal="PD">PD 钯</button>

@@ -1,0 +1,74 @@
+<section id="roll-decision">
+<h2>三、参数输入与移仓判断</h2>
+<p>填写当前参数，自动计算退出压力和完成所需时间，并给出行动建议。本计划通过SP单移仓，净年化按SP单实际可成交价差及相关费用测算；上文收盘年化仅作参考。</p>
+<style>
+#roll-decision .input-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;margin:18px 0}#roll-decision label{display:block;margin:0;font-size:14px}#roll-decision input{display:block;width:100%;margin-top:5px;background:white;color:#172e39}#roll-decision small{display:block;color:#536775;font-size:12px}#decision-output h3{margin:0 0 10px}#decision-metrics{display:flex;flex-wrap:wrap;gap:12px 24px;margin:14px 0}#decision-metrics span{font-size:14px}#roll-decision details{margin:18px 0}#roll-decision summary{cursor:pointer;font-weight:600}@media(max-width:700px){#roll-decision .input-grid{grid-template-columns:1fr 1fr}}@media(max-width:440px){#roll-decision .input-grid{grid-template-columns:1fr}}
+</style>
+<h3>收益与头寸</h3>
+<div class="input-grid">
+<label>当前可执行净年化（%）<input id="roll-rate" type="number" step="0.01" placeholder="填写实时测算值"><small>可填负值；不自动使用收盘参考年化。</small></label>
+<label>目标净年化（%）<input id="roll-target" type="number" step="0.01" placeholder="填写执行目标"></label>
+<label>当前10月持仓（手）<input id="roll-oi" type="number" min="0" step="1" value="__OI__"><small>预填截至__DATE__的持仓，请按当日更新。</small></label>
+<label>剩余待移仓（手）<input id="roll-remaining" type="number" min="0" max="396" step="1" value="396"></label>
+<label>预计剩余交割量（手）<input id="roll-delivery" type="number" min="0" step="1" value="2000"><small>基准假设；进入交割月后扣除已配对量。</small></label>
+<label>计划批量（手）<input id="roll-batch" type="number" min="1" step="1" value="132"><small>可自行调整；按SP盘口深度拆单，不限定为三批。</small></label>
+</div>
+<h3>成交能力与完成期限</h3>
+<div class="input-grid">
+<label>每日可移仓量（手）<input id="roll-daily-cap" type="number" min="0" step="1" placeholder="按SP单实际成交能力评估"></label>
+<label>距完成期限的可执行交易日（天）<input id="roll-days" type="number" min="0" step="1" placeholder="包含当日尚可执行时间"><small>当天已无交易机会则不计入。</small></label>
+<label>预留交易日（天）<input id="roll-buffer" type="number" min="0" step="1" placeholder="填写缓冲天数，可为0"></label>
+</div>
+<p class="caption">执行前确定目标净年化、SP单最大可接受滑点、计划批量、完成期限和预留交易日。每日可移仓量按SP盘口及实际成交情况评估，不能直接填单合约总成交量；页面据此计算执行天数及建议手数。成交后更新剩余头寸，并按实际价差和费用复算整体年化。</p>
+<details open><summary>等待依据：仓单供需参数</summary><p class="caption">用于判断“继续等待”是否有供需支持。未知项留空；收益达标或执行约束已触发时，仍会给出相应建议。</p>
+<div class="input-grid">
+<label>可用于后续交割的仓单量（手）<input id="roll-warrants" type="number" min="0" step="1" value="__WARRANTS__"><small>预填仓单存量；已配对锁定量需剔除。</small></label>
+<label>预计参与交割比例（%）<input id="roll-intent" type="number" min="0" max="100" step="0.1" placeholder="填写业务估计"></label>
+<label>多头剩余有效接货容量（手）<input id="roll-capacity" type="number" min="0" step="1" placeholder="结合客户、额度及资金"></label>
+</div></details>
+<div class="callout" id="decision-output" role="status" aria-live="polite"><h3 id="decision-title"></h3><p id="decision-reason"></p><div id="decision-metrics"></div><p id="decision-action"></p><p class="caption" id="decision-missing"></p></div>
+<details><summary>判断依据</summary><p class="caption">预计净减仓空间＝近月持仓－预计剩余交割量；退出占比＝剩余头寸÷预计净减仓空间（空间为正时）。每日可移仓量采用输入的SP单成交能力；所需交易日＝剩余头寸÷每日能力向上取整；时间余量＝可执行交易日－所需交易日－预留天数。供需差＝可用仓单×交割比例－有效接货容量。</p><p class="caption">先判断完成期限和退出空间，再判断收益是否达标。仅在收益未达标、退出及时间余量均充足、供需差为正时建议有条件等待。供需差表示输入假设下的压力，并不保证近月价格一定下跌。建议手数受当日SP单成交能力限制。</p></details>
+</section>
+<script>
+function evaluateRoll(p){
+ const names={rate:'当前可执行净年化',target:'目标净年化',oi:'当前10月持仓',remaining:'剩余待移仓',delivery:'预计剩余交割量',batch:'计划批量','daily-cap':'每日可移仓量',days:'可执行交易日',buffer:'预留交易日',warrants:'可用仓单量',intent:'交割比例',capacity:'有效接货容量'};
+ const required=['rate','target','oi','remaining','delivery','batch','daily-cap','days','buffer'];
+ const invalid=Object.keys(names).filter(k=>p[k]!==null&&(!Number.isFinite(p[k])||(!['rate','target'].includes(k)&&p[k]<0)||(!['rate','target','intent'].includes(k)&&!Number.isInteger(p[k]))||(k==='remaining'&&p[k]>396)||(k==='intent'&&p[k]>100)||(k==='batch'&&p[k]<1)));
+ const missing=required.filter(k=>p[k]===null).map(k=>names[k]);const metrics=[];
+ const result=(title,reason,action='',quantity=null)=>({title,reason,action,quantity,metrics,missing});
+ if(invalid.length)return result('请修正输入','以下参数超出有效范围：'+invalid.map(k=>names[k]).join('、'));
+ const Q=p.remaining,O=p.oi,D=p.delivery,T=p.days,B=p.buffer;
+ if(Q===0)return result('移仓已完成','剩余待移仓为0手。','核对SP单累计移仓量及实际费用。',0);
+ if(Q!==null&&O!==null&&Q>O)return result('请核对持仓口径','剩余待移仓量超过近月全市场持仓量。');
+ const S=O!==null&&D!==null?O-D:null;
+ const L=p['daily-cap'];
+ const N=Q!==null&&L>0?Math.ceil(Q/L):null;
+ const H=T!==null&&N!==null&&B!==null?T-N-B:null;
+ const G=p.warrants!==null&&p.intent!==null&&p.capacity!==null?p.warrants*p.intent/100-p.capacity:null;
+ if(S!==null)metrics.push('预计净减仓空间：'+S+'手');
+ if(S>0&&Q!==null)metrics.push('退出占比：'+(Q/S*100).toFixed(1)+'%');
+ if(L!==null)metrics.push('每日可移仓量：'+L+'手');
+ if(N!==null)metrics.push('预计所需：'+N+'个交易日');
+ if(H!==null)metrics.push('时间余量：'+H+'个交易日');
+ if(G!==null)metrics.push('预计供需差：'+G.toFixed(1)+'手');
+ if(p.rate!==null&&p.target!==null)metrics.push('距目标：'+(p.rate-p.target).toFixed(2)+'个百分点');
+ if(Q===null)return result('请补充剩余头寸','先填写剩余待移仓数量，再判断执行安排。');
+ if(T===0)return result('已到完成期限','已无可执行交易日，原定分批计划无法按期推进。','立即确认可执行安排及适用持仓要求，不建议继续等待。');
+ if(L===0)return result('当前成交能力不足','SP单每日可移仓量为0，当前无法按输入能力完成移仓。','优先确认SP单可成交路径；不输出可完成的手数承诺。',0);
+ const urgent=[];
+ if(S!==null&&S<=Q)urgent.push('预计净减仓空间已不大于剩余头寸');
+ if(H!==null&&H<=0)urgent.push('现有节奏无法保留设定的时间缓冲');
+ const cap=Q!==null&&L!==null?Math.min(Q,L):null;
+ if(urgent.length){const shortage=T!==null&&L!==null&&Q>T*L;return result(shortage?'当前能力不足以按期完成':'加快完成移仓',urgent.join('；')+(shortage?'；即使用尽剩余交易日也无法按当前能力完成':''),cap===null?'补充SP单成交能力后确定当日执行量；优先保障完成。':'建议当日优先安排最多'+cap+'手，在允许滑点内分笔执行。'+(shortage?'需增加成交能力或重新安排完成期限。':''),cap);}
+ if(missing.length)return result('补齐参数后判断','目前信息不足以支持“继续等待”或确定执行批量。','请补齐下方参数。已计算指标仅供参考。');
+ const qty=Math.min(Q,L,p.batch);
+ if(p.rate>=p.target)return result('执行计划批次','净年化达到目标，退出空间及时间余量尚有缓冲。','建议当日安排'+qty+'手；执行后更新剩余头寸和盘口能力。',qty);
+ if(G===null)return result('补充等待依据','净年化尚未达到目标，退出空间和时间允许，但仓单供需参数不完整。','补充交割比例与有效接货容量后，再判断是否继续等待。');
+ if(G>0)return result('有条件继续等待','净年化未达标，退出及时间余量充足，输入参数显示交割供给高于有效接货容量。','暂不因收益未达标而强行执行；当收益达标或退出、时间约束触发时重新判断。',0);
+ return result('减少等待，复核收益目标','净年化未达标，且输入参数已不支持交割供给过剩。','建议复核目标；如接受当前报价，可安排'+qty+'手。该手数不代表当前净年化已达标。',qty);
+}
+const rollIds=['rate','target','oi','remaining','delivery','batch','daily-cap','days','buffer','warrants','intent','capacity'];
+function updateRollDecision(){const p={};for(const k of rollIds){const v=document.getElementById('roll-'+k).value.trim();p[k]=v===''?null:Number(v);}const r=evaluateRoll(p);document.getElementById('decision-title').textContent=r.title;document.getElementById('decision-reason').textContent=r.reason;document.getElementById('decision-action').textContent=r.action;document.getElementById('decision-missing').textContent=r.missing.length?'尚缺参数：'+r.missing.join('、'):'';const host=document.getElementById('decision-metrics');host.replaceChildren();for(const text of r.metrics){const span=document.createElement('span');span.textContent=text;host.appendChild(span);}}
+for(const k of rollIds)document.getElementById('roll-'+k).addEventListener('input',updateRollDecision);
+updateRollDecision();
+</script>
